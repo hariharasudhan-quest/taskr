@@ -14,6 +14,9 @@ pip install -e .
 # Add a task
 taskr add "Write the quarterly report"
 
+# Add a task with a priority (high / medium / low; defaults to medium)
+taskr add "Fix prod bug" --priority high
+
 # List pending tasks
 taskr list
 
