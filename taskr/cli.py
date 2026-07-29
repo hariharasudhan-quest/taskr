@@ -5,12 +5,12 @@ from __future__ import annotations
 import argparse
 import sys
 
-from taskr.models import Task
+from taskr.models import PRIORITIES, DEFAULT_PRIORITY, Task
 from taskr.storage import Storage
 
 
 def cmd_add(args: argparse.Namespace, storage: Storage) -> None:
-    task = Task(title=args.title)
+    task = Task(title=args.title, priority=args.priority)
     storage.add(task)
     print(f"Added task [{task.id}]: {task.title}")
 
@@ -28,9 +28,11 @@ def cmd_list(args: argparse.Namespace, storage: Storage) -> None:
         print("All tasks are done! 🎉")
         return
 
+    tasks = sorted(tasks, key=lambda t: t.priority_rank)
+
     for task in tasks:
         status = "✓" if task.done else "○"
-        print(f"  [{task.id}] {status} {task.title}")
+        print(f"  [{task.id}] {status} [{task.priority}] {task.title}")
 
 
 def cmd_done(args: argparse.Namespace, storage: Storage) -> None:
@@ -59,6 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
     # add
     add_p = subparsers.add_parser("add", help="Add a new task.")
     add_p.add_argument("title", help="Task title.")
+    add_p.add_argument(
+        "--priority",
+        choices=PRIORITIES,
+        default=DEFAULT_PRIORITY,
+        help="Task priority (high, medium, low). Defaults to medium.",
+    )
 
     # list
     list_p = subparsers.add_parser("list", help="List tasks.")
