@@ -49,6 +49,14 @@ def cmd_remove(args: argparse.Namespace, storage: Storage) -> None:
         sys.exit(1)
 
 
+def cmd_prune(args: argparse.Namespace, storage: Storage) -> None:
+    count = storage.prune()
+    if count:
+        print(f"Pruned {count} completed task(s).")
+    else:
+        print("No completed tasks to prune.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="taskr",
@@ -74,6 +82,9 @@ def build_parser() -> argparse.ArgumentParser:
     remove_p = subparsers.add_parser("remove", help="Remove a task.")
     remove_p.add_argument("id", help="Task ID.")
 
+    # prune
+    subparsers.add_parser("prune", help="Remove all completed tasks.")
+
     return parser
 
 
@@ -87,6 +98,7 @@ def main() -> None:
         "list": cmd_list,
         "done": cmd_done,
         "remove": cmd_remove,
+        "prune": cmd_prune,
     }
     dispatch[args.command](args, storage)
 
