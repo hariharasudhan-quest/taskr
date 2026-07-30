@@ -103,6 +103,21 @@ def test_remove_missing(storage: Storage):
     assert storage.remove("notexist") is False
 
 
+def test_edit_task(storage: Storage):
+    task = Task(title="Old title")
+    storage.add(task)
+    storage.edit_task(task.id, "New title")
+    loaded = storage.load()
+    assert len(loaded) == 1
+    assert loaded[0].id == task.id
+    assert loaded[0].title == "New title"
+
+
+def test_edit_task_missing_raises(storage: Storage):
+    with pytest.raises(KeyError):
+        storage.edit_task("notexist", "New title")
+
+
 def test_multiple_tasks_preserved(storage: Storage):
     for i in range(3):
         storage.add(Task(title=f"Task {i}"))
@@ -176,3 +191,34 @@ def test_cmd_list_displays_priority(storage: Storage, capsys):
     cmd_list(argparse.Namespace(all=True), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
+
+
+def test_edit_parser_accepts_id_and_title():
+    ns = _parse(["edit", "abc12345", "Updated title here"])
+    assert ns.id == "abc12345"
+    assert ns.title == "Updated title here"
+
+
+def test_cmd_edit_updates_title(storage: Storage, capsys):
+    from taskr.cli import cmd_edit, cmd_list
+
+    storage.add(Task(title="Original"))
+    task = storage.load()[0]
+    cmd_edit(argparse.Namespace(id=task.id, title="Edited title"), storage)
+    out = capsys.readouterr().out
+    assert "Edited title" in out
+    assert storage.load()[0].title == "Edited title"
+
+    cmd_list(argparse.Namespace(all=True), storage)
+    list_out = capsys.readouterr().out
+    assert "Edited title" in list_out
+    assert "Original" not in list_out
+
+
+def test_cmd_edit_missing_id_exits(storage: Storage, capsys):
+    from taskr.cli import cmd_edit
+
+    with pytest.raises(SystemExit):
+        cmd_edit(argparse.Namespace(id="notexist", title="Whatever"), storage)
+    err = capsys.readouterr().err
+    assert "notexist" in err

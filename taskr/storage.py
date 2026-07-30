@@ -51,3 +51,16 @@ class Storage:
                 self.save(tasks)
                 return True
         return False
+
+    def edit_task(self, task_id: str, new_title: str) -> None:
+        """Update a task's title in place.
+
+        Raises KeyError if no task with the given id exists.
+        """
+        tasks = self.load()
+        for task in tasks:
+            if task.id == task_id:
+                task.title = new_title
+                self.save(tasks)
+                return
+        raise KeyError(task_id)

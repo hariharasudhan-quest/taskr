@@ -51,6 +51,15 @@ def cmd_remove(args: argparse.Namespace, storage: Storage) -> None:
         sys.exit(1)
 
 
+def cmd_edit(args: argparse.Namespace, storage: Storage) -> None:
+    try:
+        storage.edit_task(args.id, args.title)
+    except KeyError:
+        print(f"No task found with id {args.id!r}.", file=sys.stderr)
+        sys.exit(1)
+    print(f"Updated task {args.id}: {args.title}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="taskr",
@@ -82,6 +91,11 @@ def build_parser() -> argparse.ArgumentParser:
     remove_p = subparsers.add_parser("remove", help="Remove a task.")
     remove_p.add_argument("id", help="Task ID.")
 
+    # edit
+    edit_p = subparsers.add_parser("edit", help="Edit a task's title.")
+    edit_p.add_argument("id", help="Task ID.")
+    edit_p.add_argument("title", help="New task title.")
+
     return parser
 
 
@@ -95,6 +109,7 @@ def main() -> None:
         "list": cmd_list,
         "done": cmd_done,
         "remove": cmd_remove,
+        "edit": cmd_edit,
     }
     dispatch[args.command](args, storage)
 
