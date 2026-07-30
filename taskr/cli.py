@@ -24,8 +24,16 @@ def cmd_list(args: argparse.Namespace, storage: Storage) -> None:
     if not args.all:
         tasks = [t for t in tasks if not t.done]
 
+    search = getattr(args, "search", None)
+    if search:
+        needle = search.lower()
+        tasks = [t for t in tasks if needle in t.title.lower()]
+
     if not tasks:
-        print("All tasks are done! 🎉")
+        if search:
+            print(f"No tasks found matching {search!r}.")
+        else:
+            print("All tasks are done! 🎉")
         return
 
     tasks = sorted(tasks, key=lambda t: t.priority_rank)
@@ -72,6 +80,11 @@ def build_parser() -> argparse.ArgumentParser:
     list_p = subparsers.add_parser("list", help="List tasks.")
     list_p.add_argument(
         "--all", action="store_true", help="Include completed tasks."
+    )
+    list_p.add_argument(
+        "--search",
+        default=None,
+        help="Only show tasks whose title contains this keyword (case-insensitive).",
     )
 
     # done

@@ -176,3 +176,57 @@ def test_cmd_list_displays_priority(storage: Storage, capsys):
     cmd_list(argparse.Namespace(all=True), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
+
+
+def test_cmd_list_search_case_insensitive(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Buy Groceries"))
+    storage.add(Task(title="Walk the dog"))
+    cmd_list(argparse.Namespace(all=True, search="GROCERIES"), storage)
+    out = capsys.readouterr().out
+    assert "Buy Groceries" in out
+    assert "Walk the dog" not in out
+
+
+def test_cmd_list_search_excludes_non_matching(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Pick apples"))
+    storage.add(Task(title="Pick oranges"))
+    storage.add(Task(title="Bananas"))
+    cmd_list(argparse.Namespace(all=True, search="apple"), storage)
+    out = capsys.readouterr().out
+    assert "Pick apples" in out
+    assert "Pick oranges" not in out
+    assert "Bananas" not in out
+
+
+def test_cmd_list_search_no_match(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Write tests"))
+    cmd_list(argparse.Namespace(all=True, search="nomatch"), storage)
+    out = capsys.readouterr().out
+    assert "No tasks found matching 'nomatch'" in out
+
+
+def test_cmd_list_no_search_shows_all(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Alpha"))
+    storage.add(Task(title="Beta"))
+    cmd_list(argparse.Namespace(all=True, search=None), storage)
+    out = capsys.readouterr().out
+    assert "Alpha" in out
+    assert "Beta" in out
+
+
+def test_cmd_list_search_parser_accepts_flag():
+    ns = _parse(["list", "--search", "apple"])
+    assert ns.search == "apple"
+
+
+def test_cmd_list_search_parser_default_none():
+    ns = _parse(["list"])
+    assert ns.search is None
