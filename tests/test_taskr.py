@@ -103,6 +103,60 @@ def test_remove_missing(storage: Storage):
     assert storage.remove("notexist") is False
 
 
+def test_prune_removes_only_completed(storage: Storage):
+    done_task = Task(title="Done", done=True)
+    pending_task = Task(title="Pending", done=False)
+    storage.add(done_task)
+    storage.add(pending_task)
+
+    removed = storage.prune()
+    assert removed == 1
+    remaining = storage.load()
+    assert len(remaining) == 1
+    assert remaining[0].id == pending_task.id
+    assert remaining[0].done is False
+
+
+def test_prune_preserves_all_pending(storage: Storage):
+    for i in range(3):
+        storage.add(Task(title=f"Pending {i}", done=False))
+    storage.add(Task(title="Done", done=True))
+
+    removed = storage.prune()
+    assert removed == 1
+    assert len(storage.load()) == 3
+    assert all(not t.done for t in storage.load())
+
+
+def test_prune_no_completed(storage: Storage):
+    storage.add(Task(title="Pending"))
+    assert storage.prune() == 0
+    assert len(storage.load()) == 1
+
+
+def test_prune_empty_storage(storage: Storage):
+    assert storage.prune() == 0
+    assert storage.load() == []
+
+
+def test_cmd_prune_prints_count(storage: Storage, capsys):
+    from taskr.cli import cmd_prune
+
+    storage.add(Task(title="Done", done=True))
+    storage.add(Task(title="Pending"))
+    cmd_prune(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "Pruned 1 completed task(s)." in out
+    remaining = storage.load()
+    assert len(remaining) == 1
+    assert remaining[0].title == "Pending"
+
+
+def test_prune_parser_registered():
+    ns = _parse(["prune"])
+    assert ns.command == "prune"
+
+
 def test_multiple_tasks_preserved(storage: Storage):
     for i in range(3):
         storage.add(Task(title=f"Task {i}"))

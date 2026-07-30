@@ -51,3 +51,11 @@ class Storage:
                 self.save(tasks)
                 return True
         return False
+
+    def prune(self) -> int:
+        tasks = self.load()
+        remaining = [t for t in tasks if not t.done]
+        removed = len(tasks) - len(remaining)
+        if removed:
+            self.save(remaining)
+        return removed
