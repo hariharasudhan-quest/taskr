@@ -10,7 +10,7 @@ from taskr.storage import Storage
 
 
 def cmd_add(args: argparse.Namespace, storage: Storage) -> None:
-    task = Task(title=args.title)
+    task = Task(title=args.title, due_date=args.due)
     storage.add(task)
     print(f"Added task [{task.id}]: {task.title}")
 
@@ -30,7 +30,10 @@ def cmd_list(args: argparse.Namespace, storage: Storage) -> None:
 
     for task in tasks:
         status = "✓" if task.done else "○"
-        print(f"  [{task.id}] {status} {task.title}")
+        line = f"  [{task.id}] {status} {task.title}"
+        if task.due_date:
+            line += f" (Due: {task.due_date})"
+        print(line)
 
 
 def cmd_done(args: argparse.Namespace, storage: Storage) -> None:
@@ -59,6 +62,11 @@ def build_parser() -> argparse.ArgumentParser:
     # add
     add_p = subparsers.add_parser("add", help="Add a new task.")
     add_p.add_argument("title", help="Task title.")
+    add_p.add_argument(
+        "--due",
+        default=None,
+        help="Optional due date in YYYY-MM-DD format.",
+    )
 
     # list
     list_p = subparsers.add_parser("list", help="List tasks.")
