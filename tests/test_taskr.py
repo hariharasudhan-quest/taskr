@@ -77,3 +77,45 @@ def test_multiple_tasks_preserved(storage: Storage):
     for i in range(3):
         storage.add(Task(title=f"Task {i}"))
     assert len(storage.load()) == 3
+
+
+def test_prune_removes_only_completed(storage: Storage):
+    done1 = Task(title="Done one", done=True)
+    done2 = Task(title="Done two", done=True)
+    pending = Task(title="Pending", done=False)
+    for t in (done1, done2, pending):
+        storage.add(t)
+
+    removed = storage.prune()
+
+    assert removed == 2
+    remaining = storage.load()
+    assert len(remaining) == 1
+    assert remaining[0].id == pending.id
+    assert remaining[0].done is False
+
+
+def test_prune_preserves_all_pending(storage: Storage):
+    tasks = [Task(title=f"Pending {i}") for i in range(3)]
+    for t in tasks:
+        storage.add(t)
+
+    removed = storage.prune()
+
+    assert removed == 0
+    remaining = storage.load()
+    assert len(remaining) == 3
+    assert all(t.id in {x.id for x in tasks} for t in remaining)
+
+
+def test_prune_empty_storage(storage: Storage):
+    assert storage.prune() == 0
+    assert storage.load() == []
+
+
+def test_prune_all_done(storage: Storage):
+    for i in range(2):
+        storage.add(Task(title=f"Done {i}", done=True))
+
+    assert storage.prune() == 2
+    assert storage.load() == []
