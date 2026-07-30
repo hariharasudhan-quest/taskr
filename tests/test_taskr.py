@@ -176,3 +176,53 @@ def test_cmd_list_displays_priority(storage: Storage, capsys):
     cmd_list(argparse.Namespace(all=True), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
+
+
+def test_prune_removes_only_completed(storage: Storage):
+    pending = Task(title="Pending")
+    done = Task(title="Done")
+    done.done = True
+    storage.add(pending)
+    storage.add(done)
+
+    removed = storage.prune()
+    assert removed == 1
+
+    remaining = storage.load()
+    assert len(remaining) == 1
+    assert remaining[0].id == pending.id
+    assert remaining[0].done is False
+
+
+def test_prune_no_completed(storage: Storage):
+    storage.add(Task(title="Pending"))
+    assert storage.prune() == 0
+    assert len(storage.load()) == 1
+
+
+def test_prune_empty_storage(storage: Storage):
+    assert storage.prune() == 0
+    assert storage.load() == []
+
+
+def test_cmd_prune_prints_count(storage: Storage, capsys):
+    from taskr.cli import cmd_prune
+
+    done = Task(title="Done")
+    done.done = True
+    storage.add(Task(title="Pending"))
+    storage.add(done)
+
+    cmd_prune(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "Pruned 1 completed task(s)." in out
+    assert len(storage.load()) == 1
+
+
+def test_cmd_prune_no_completed_message(storage: Storage, capsys):
+    from taskr.cli import cmd_prune
+
+    storage.add(Task(title="Pending"))
+    cmd_prune(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "No completed tasks to prune." in out
