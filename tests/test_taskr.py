@@ -176,3 +176,31 @@ def test_cmd_list_displays_priority(storage: Storage, capsys):
     cmd_list(argparse.Namespace(all=True), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
+
+
+def test_cmd_stats_counts(storage: Storage, capsys):
+    from taskr.cli import cmd_stats
+
+    storage.add(Task(title="One"))
+    storage.add(Task(title="Two"))
+    storage.add(Task(title="Three"))
+    storage.mark_done(storage.load()[0].id)
+
+    cmd_stats(argparse.Namespace(), storage)
+    out = capsys.readouterr().out.strip()
+    assert out == "Total: 3 | Pending: 2 | Done: 1"
+
+
+def test_cmd_stats_empty(storage: Storage, capsys):
+    from taskr.cli import cmd_stats
+
+    cmd_stats(argparse.Namespace(), storage)
+    out = capsys.readouterr().out.strip()
+    assert out == "Total: 0 | Pending: 0 | Done: 0"
+
+
+def test_stats_subcommand_registered():
+    from taskr.cli import build_parser
+
+    ns = _parse(["stats"])
+    assert ns.command == "stats"
