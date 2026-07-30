@@ -77,3 +77,82 @@ def test_multiple_tasks_preserved(storage: Storage):
     for i in range(3):
         storage.add(Task(title=f"Task {i}"))
     assert len(storage.load()) == 3
+
+
+# ---------------------------------------------------------------------------
+# Due date tests
+# ---------------------------------------------------------------------------
+
+
+def test_task_due_date_default_none():
+    t = Task(title="No due date")
+    assert t.due_date is None
+
+
+def test_task_with_due_date_roundtrip():
+    t = Task(title="File taxes", due_date="2024-04-15")
+    assert Task.from_dict(t.to_dict()) == t
+
+
+def test_task_without_due_date_roundtrip():
+    t = Task(title="No due date")
+    assert Task.from_dict(t.to_dict()) == t
+    assert Task.from_dict(t.to_dict()).due_date is None
+
+
+def test_storage_preserves_due_date(storage: Storage):
+    task = Task(title="File taxes", due_date="2024-04-15")
+    storage.add(task)
+    loaded = storage.load()
+    assert loaded[0].due_date == "2024-04-15"
+
+
+def test_storage_preserves_missing_due_date(storage: Storage):
+    task = Task(title="No due date")
+    storage.add(task)
+    loaded = storage.load()
+    assert loaded[0].due_date is None
+
+
+def test_add_with_due_arg(storage: Storage):
+    from taskr.cli import build_parser, cmd_add
+
+    parser = build_parser()
+    args = parser.parse_args(["add", "File taxes", "--due", "2024-04-15"])
+    cmd_add(args, storage)
+    tasks = storage.load()
+    assert len(tasks) == 1
+    assert tasks[0].title == "File taxes"
+    assert tasks[0].due_date == "2024-04-15"
+
+
+def test_add_without_due_arg_defaults_none(storage: Storage):
+    from taskr.cli import build_parser, cmd_add
+
+    parser = build_parser()
+    args = parser.parse_args(["add", "No due"])
+    cmd_add(args, storage)
+    tasks = storage.load()
+    assert tasks[0].due_date is None
+
+
+def test_list_with_due_date_renders_inline(storage: Storage, capsys):
+    from taskr.cli import build_parser, cmd_list
+
+    storage.add(Task(title="File taxes", due_date="2024-04-15"))
+    parser = build_parser()
+    args = parser.parse_args(["list"])
+    cmd_list(args, storage)
+    out = capsys.readouterr().out
+    assert "(Due: 2024-04-15)" in out
+
+
+def test_list_without_due_date_omits_marker(storage: Storage, capsys):
+    from taskr.cli import build_parser, cmd_list
+
+    storage.add(Task(title="Plain task"))
+    parser = build_parser()
+    args = parser.parse_args(["list"])
+    cmd_list(args, storage)
+    out = capsys.readouterr().out
+    assert "Due:" not in out
