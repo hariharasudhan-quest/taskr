@@ -176,3 +176,42 @@ def test_cmd_list_displays_priority(storage: Storage, capsys):
     cmd_list(argparse.Namespace(all=True), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
+
+
+def test_stats_parser_registered():
+    ns = _parse(["stats"])
+    assert ns.command == "stats"
+
+
+def test_cmd_stats_empty(storage: Storage, capsys):
+    from taskr.cli import cmd_stats
+
+    cmd_stats(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert out.strip() == "Total: 0 | Pending: 0 | Done: 0"
+
+
+def test_cmd_stats_counts(storage: Storage, capsys):
+    from taskr.cli import cmd_stats
+
+    t1 = Task(title="One")
+    t2 = Task(title="Two", done=True)
+    t3 = Task(title="Three")
+    storage.add(t1)
+    storage.add(t2)
+    storage.add(t3)
+
+    cmd_stats(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert out.strip() == "Total: 3 | Pending: 2 | Done: 1"
+
+
+def test_cmd_stats_all_done(storage: Storage, capsys):
+    from taskr.cli import cmd_stats
+
+    storage.add(Task(title="Done one", done=True))
+    storage.add(Task(title="Done two", done=True))
+
+    cmd_stats(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert out.strip() == "Total: 2 | Pending: 0 | Done: 2"

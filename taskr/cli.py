@@ -51,6 +51,14 @@ def cmd_remove(args: argparse.Namespace, storage: Storage) -> None:
         sys.exit(1)
 
 
+def cmd_stats(args: argparse.Namespace, storage: Storage) -> None:
+    tasks = storage.load()
+    total = len(tasks)
+    done = sum(1 for t in tasks if t.done)
+    pending = total - done
+    print(f"Total: {total} | Pending: {pending} | Done: {done}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="taskr",
@@ -82,6 +90,9 @@ def build_parser() -> argparse.ArgumentParser:
     remove_p = subparsers.add_parser("remove", help="Remove a task.")
     remove_p.add_argument("id", help="Task ID.")
 
+    # stats
+    subparsers.add_parser("stats", help="Show task metrics.")
+
     return parser
 
 
@@ -95,6 +106,7 @@ def main() -> None:
         "list": cmd_list,
         "done": cmd_done,
         "remove": cmd_remove,
+        "stats": cmd_stats,
     }
     dispatch[args.command](args, storage)
 
