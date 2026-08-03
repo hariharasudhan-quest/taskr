@@ -1,0 +1,21 @@
+.epiq/project.json
+  s_dbbd5eb821f049::t_5030fd4d6f5501 1-5
+.gitignore
+  s_dbbd5eb821f049::t_4104880374eb7d 8-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "8db399499cdc3e8cbfbe976d78677d2f3ce66187",
+  "prompts": {},
+  "sessions": {
+    "s_dbbd5eb821f049": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_039c2e796ffe2hjbWw6goAwZWu",
+        "model": "glm-5.2"
+      },
+      "human_author": "hariharasudhan-quest <harihara.sudhan@quest1.io>"
+    }
+  }
+}
