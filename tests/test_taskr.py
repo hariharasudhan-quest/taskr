@@ -152,27 +152,57 @@ def test_cmd_add_persists_priority(storage: Storage):
     assert loaded[0].priority == "high"
 
 
-def test_cmd_list_sorted_by_priority(storage: Storage, capsys):
+def test_cmd_list_default_id_order(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
-    storage.add(Task(title="Low task", priority="low"))
-    storage.add(Task(title="High task", priority="high"))
-    storage.add(Task(title="Mid task", priority="medium"))
+    storage.add(Task(title="Cherry", priority="low"))
+    storage.add(Task(title="Apple", priority="high"))
+    storage.add(Task(title="Banana", priority="medium"))
 
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
     lines = out.strip().splitlines()
-    assert "[high]" in lines[0]
-    assert "[medium]" in lines[1]
-    assert "[low]" in lines[2]
-    assert "High task" in lines[0]
-    assert "Low task" in lines[2]
+    assert "Cherry" in lines[0]
+    assert "Apple" in lines[1]
+    assert "Banana" in lines[2]
+
+
+def test_cmd_list_title_sort(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="cherry", priority="low"))
+    storage.add(Task(title="Apple", priority="high"))
+    storage.add(Task(title="banana", priority="medium"))
+
+    cmd_list(argparse.Namespace(all=True, sort="title"), storage)
+    out = capsys.readouterr().out
+    lines = out.strip().splitlines()
+    assert "Apple" in lines[0]
+    assert "banana" in lines[1]
+    assert "cherry" in lines[2]
+
+
+def test_list_parser_sort_default(tmp_path):
+    ns = _parse(["list"])
+    assert ns.sort == "id"
+
+
+def test_list_parser_sort_title(tmp_path):
+    ns = _parse(["list", "--sort", "title"])
+    assert ns.sort == "title"
+
+
+def test_list_parser_sort_invalid_rejected(capsys):
+    from taskr.cli import build_parser
+
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["list", "--sort", "priority"])
 
 
 def test_cmd_list_displays_priority(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
     storage.add(Task(title="Report", priority="high"))
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out

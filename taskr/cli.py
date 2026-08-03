@@ -28,7 +28,8 @@ def cmd_list(args: argparse.Namespace, storage: Storage) -> None:
         print("All tasks are done! 🎉")
         return
 
-    tasks = sorted(tasks, key=lambda t: t.priority_rank)
+    if args.sort == "title":
+        tasks = sorted(tasks, key=lambda t: t.title.lower())
 
     for task in tasks:
         status = "✓" if task.done else "○"
@@ -72,6 +73,13 @@ def build_parser() -> argparse.ArgumentParser:
     list_p = subparsers.add_parser("list", help="List tasks.")
     list_p.add_argument(
         "--all", action="store_true", help="Include completed tasks."
+    )
+    list_p.add_argument(
+        "--sort",
+        choices=("id", "title"),
+        default="id",
+        help="Sort tasks by id (default, preserves insertion order) or "
+        "title (alphabetical, case-insensitive).",
     )
 
     # done
