@@ -5,3 +5,7 @@ dist/
 build/
 .venv/
 .pytest_cache/
+
+# [epiq]: local hydrated state is never committed
+.epiq/events/
+.epiq/log/
