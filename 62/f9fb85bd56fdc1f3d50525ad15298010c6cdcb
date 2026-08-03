@@ -1,0 +1,22 @@
+taskr/cli.py
+  s_cde6f6656e4b73::t_39925b0aebcbbc 31-33
+  s_cde6f6656e4b73::t_cde7fc0ae120ad 78-83
+tests/test_taskr.py
+  s_cde6f6656e4b73::t_de37c27dbffa73 155,158-174,178-214,221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "62f9fb85bd56fdc1f3d50525ad15298010c6cdcb",
+  "prompts": {},
+  "sessions": {
+    "s_cde6f6656e4b73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_039e826f6ffeHN6ChPAfnRAZs7",
+        "model": "glm-5.2"
+      },
+      "human_author": "hariharasudhan-quest <harihara.sudhan@quest1.io>"
+    }
+  }
+}
