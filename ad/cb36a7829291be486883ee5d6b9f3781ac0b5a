@@ -1,0 +1,19 @@
+.epiq/events/01kyvq0vxwwva04cyeprp9pfrw.hari.jsonl
+  s_dbbd5eb821f049::t_f2cc6f844add26 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "adcb36a7829291be486883ee5d6b9f3781ac0b5a",
+  "prompts": {},
+  "sessions": {
+    "s_dbbd5eb821f049": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_039c2e796ffe2hjbWw6goAwZWu",
+        "model": "glm-5.2"
+      },
+      "human_author": "hariharasudhan-quest <harihara.sudhan@quest1.io>"
+    }
+  }
+}
