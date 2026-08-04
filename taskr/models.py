@@ -22,6 +22,9 @@ class Task:
     priority: str = DEFAULT_PRIORITY
 
     def __post_init__(self) -> None:
+        if not isinstance(self.title, str) or not self.title.strip():
+            raise ValueError("task title must be a non-empty string")
+        self.title = self.title.strip()
         if self.priority not in PRIORITIES:
             raise ValueError(
                 f"invalid priority {self.priority!r}; must be one of {PRIORITIES}"

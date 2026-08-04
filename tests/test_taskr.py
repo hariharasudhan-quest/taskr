@@ -37,6 +37,21 @@ def test_task_invalid_priority():
         Task(title="Bad", priority="urgent")
 
 
+def test_task_rejects_empty_title():
+    with pytest.raises(ValueError):
+        Task(title="")
+
+
+def test_task_rejects_whitespace_title():
+    with pytest.raises(ValueError):
+        Task(title="   ")
+
+
+def test_task_title_stripped():
+    t = Task(title="   Buy milk   ")
+    assert t.title == "Buy milk"
+
+
 def test_task_roundtrip():
     t = Task(title="Write tests")
     assert Task.from_dict(t.to_dict()) == t
@@ -150,6 +165,28 @@ def test_cmd_add_persists_priority(storage: Storage):
     cmd_add(args, storage)
     loaded = storage.load()
     assert loaded[0].priority == "high"
+
+
+def test_cmd_add_rejects_empty_title(storage: Storage, capsys):
+    from taskr.cli import cmd_add
+
+    args = argparse.Namespace(title="", priority="medium")
+    with pytest.raises(SystemExit) as excinfo:
+        cmd_add(args, storage)
+    assert excinfo.value.code == 1
+    err = capsys.readouterr().err
+    assert "Error" in err
+    assert storage.load() == []
+
+
+def test_cmd_add_rejects_whitespace_title(storage: Storage, capsys):
+    from taskr.cli import cmd_add
+
+    args = argparse.Namespace(title="   ", priority="medium")
+    with pytest.raises(SystemExit) as excinfo:
+        cmd_add(args, storage)
+    assert excinfo.value.code == 1
+    assert storage.load() == []
 
 
 def test_cmd_list_sorted_by_priority(storage: Storage, capsys):

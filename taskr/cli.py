@@ -10,7 +10,11 @@ from taskr.storage import Storage
 
 
 def cmd_add(args: argparse.Namespace, storage: Storage) -> None:
-    task = Task(title=args.title, priority=args.priority)
+    try:
+        task = Task(title=args.title, priority=args.priority)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
     storage.add(task)
     print(f"Added task [{task.id}]: {task.title}")
 
