@@ -176,3 +176,87 @@ def test_cmd_list_displays_priority(storage: Storage, capsys):
     cmd_list(argparse.Namespace(all=True), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
+
+
+# ---------------------------------------------------------------------------
+# clear command tests
+# ---------------------------------------------------------------------------
+
+
+def test_storage_clear_completed_returns_count(storage: Storage):
+    t1 = Task(title="Done one")
+    t2 = Task(title="Done two")
+    t3 = Task(title="Todo one")
+    for t in (t1, t2, t3):
+        storage.add(t)
+    storage.mark_done(t1.id)
+    storage.mark_done(t2.id)
+
+    removed = storage.clear_completed()
+    assert removed == 2
+
+    remaining = storage.load()
+    assert len(remaining) == 1
+    assert remaining[0].id == t3.id
+    assert remaining[0].done is False
+
+
+def test_storage_clear_completed_none(storage: Storage):
+    storage.add(Task(title="Todo"))
+    assert storage.clear_completed() == 0
+    assert len(storage.load()) == 1
+
+
+def test_cmd_clear_removes_only_completed(storage: Storage, capsys):
+    from taskr.cli import cmd_clear
+
+    done_task = Task(title="Done task")
+    todo_task = Task(title="Todo task")
+    other_done = Task(title="Other done")
+    storage.add(done_task)
+    storage.add(todo_task)
+    storage.add(other_done)
+    storage.mark_done(done_task.id)
+    storage.mark_done(other_done.id)
+
+    cmd_clear(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "Cleared 2 completed tasks." in out
+
+    remaining = storage.load()
+    titles = {t.title for t in remaining}
+    assert titles == {"Todo task"}
+    assert all(not t.done for t in remaining)
+
+
+def test_cmd_clear_no_completed(storage: Storage, capsys):
+    from taskr.cli import cmd_clear
+
+    storage.add(Task(title="Todo one"))
+    storage.add(Task(title="Todo two"))
+
+    cmd_clear(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert out.strip() == "No completed tasks to clear."
+    assert len(storage.load()) == 2
+
+
+def test_cmd_clear_singular_message(storage: Storage, capsys):
+    from taskr.cli import cmd_clear
+
+    done_task = Task(title="Only done")
+    todo_task = Task(title="Keep me")
+    storage.add(done_task)
+    storage.add(todo_task)
+    storage.mark_done(done_task.id)
+
+    cmd_clear(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "Cleared 1 completed task." in out
+
+
+def test_clear_subparser_registered():
+    from taskr.cli import build_parser
+
+    ns = build_parser().parse_args(["clear"])
+    assert ns.command == "clear"
