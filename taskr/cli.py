@@ -51,6 +51,15 @@ def cmd_remove(args: argparse.Namespace, storage: Storage) -> None:
         sys.exit(1)
 
 
+def cmd_clear(args: argparse.Namespace, storage: Storage) -> None:
+    removed = storage.clear_completed()
+    if removed:
+        noun = "task" if removed == 1 else "tasks"
+        print(f"Cleared {removed} completed {noun}.")
+    else:
+        print("No completed tasks to clear.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="taskr",
@@ -82,6 +91,11 @@ def build_parser() -> argparse.ArgumentParser:
     remove_p = subparsers.add_parser("remove", help="Remove a task.")
     remove_p.add_argument("id", help="Task ID.")
 
+    # clear
+    subparsers.add_parser(
+        "clear", help="Remove all completed tasks."
+    )
+
     return parser
 
 
@@ -95,6 +109,7 @@ def main() -> None:
         "list": cmd_list,
         "done": cmd_done,
         "remove": cmd_remove,
+        "clear": cmd_clear,
     }
     dispatch[args.command](args, storage)
 

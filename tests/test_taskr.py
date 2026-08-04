@@ -176,3 +176,86 @@ def test_cmd_list_displays_priority(storage: Storage, capsys):
     cmd_list(argparse.Namespace(all=True), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
+
+
+# ---------------------------------------------------------------------------
+# clear command tests
+# ---------------------------------------------------------------------------
+
+
+def test_clear_completed_only_removes_done(storage: Storage):
+    from taskr.cli import cmd_clear
+
+    done1 = Task(title="Done one")
+    done2 = Task(title="Done two")
+    pending = Task(title="Pending")
+    for t in (done1, done2, pending):
+        storage.add(t)
+    storage.mark_done(done1.id)
+    storage.mark_done(done2.id)
+
+    cmd_clear(argparse.Namespace(), storage)
+
+    remaining = storage.load()
+    assert len(remaining) == 1
+    assert remaining[0].title == "Pending"
+    assert remaining[0].done is False
+
+
+def test_clear_completed_message_count(storage: Storage, capsys):
+    from taskr.cli import cmd_clear
+
+    d1 = Task(title="Done one")
+    d2 = Task(title="Done two")
+    d3 = Task(title="Done three")
+    p = Task(title="Pending")
+    for t in (d1, d2, d3, p):
+        storage.add(t)
+    for tid in (d1.id, d2.id, d3.id):
+        storage.mark_done(tid)
+
+    cmd_clear(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "Cleared 3 completed tasks." in out
+
+
+def test_clear_completed_none_message(storage: Storage, capsys):
+    from taskr.cli import cmd_clear
+
+    storage.add(Task(title="Pending"))
+    cmd_clear(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "No completed tasks to clear." in out
+    assert len(storage.load()) == 1
+
+
+def test_clear_completed_single_task_pluralization(storage: Storage, capsys):
+    from taskr.cli import cmd_clear
+
+    d = Task(title="Done one")
+    p = Task(title="Pending")
+    storage.add(d)
+    storage.add(p)
+    storage.mark_done(d.id)
+
+    cmd_clear(argparse.Namespace(), storage)
+    out = capsys.readouterr().out
+    assert "Cleared 1 completed task." in out
+
+
+def test_storage_clear_completed_returns_count(storage: Storage):
+    d1 = Task(title="Done one")
+    d2 = Task(title="Done two")
+    p = Task(title="Pending")
+    for t in (d1, d2, p):
+        storage.add(t)
+    storage.mark_done(d2.id)
+    storage.mark_done(d1.id)
+
+    assert storage.clear_completed() == 2
+    assert [t.title for t in storage.load()] == ["Pending"]
+
+
+def test_storage_clear_completed_empty(storage: Storage):
+    assert storage.clear_completed() == 0
+    assert storage.load() == []

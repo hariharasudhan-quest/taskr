@@ -25,6 +25,9 @@ taskr done <task-id>
 
 # Remove a task
 taskr remove <task-id>
+
+# Remove all completed tasks
+taskr clear
 ```
 
 ## Running tests
