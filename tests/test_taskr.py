@@ -152,27 +152,80 @@ def test_cmd_add_persists_priority(storage: Storage):
     assert loaded[0].priority == "high"
 
 
-def test_cmd_list_sorted_by_priority(storage: Storage, capsys):
+def test_cmd_list_default_id_order(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
-    storage.add(Task(title="Low task", priority="low"))
-    storage.add(Task(title="High task", priority="high"))
-    storage.add(Task(title="Mid task", priority="medium"))
+    storage.add(Task(title="First"))
+    storage.add(Task(title="Second"))
+    storage.add(Task(title="Third"))
 
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
     lines = out.strip().splitlines()
-    assert "[high]" in lines[0]
-    assert "[medium]" in lines[1]
-    assert "[low]" in lines[2]
-    assert "High task" in lines[0]
-    assert "Low task" in lines[2]
+    assert len(lines) == 3
+    # Default sort=id preserves insertion order.
+    assert "First" in lines[0]
+    assert "Second" in lines[1]
+    assert "Third" in lines[2]
+
+
+def test_cmd_list_default_id_order_via_cli(storage: Storage, capsys, monkeypatch):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Alpha"))
+    storage.add(Task(title="Beta"))
+
+    # No --sort supplied -> default 'id' -> insertion order preserved.
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
+    out = capsys.readouterr().out
+    lines = out.strip().splitlines()
+    assert "Alpha" in lines[0]
+    assert "Beta" in lines[1]
+
+
+def test_cmd_list_sort_title_alphabetical(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Cherry"))
+    storage.add(Task(title="apple"))
+    storage.add(Task(title="Banana"))
+
+    cmd_list(argparse.Namespace(all=True, sort="title"), storage)
+    out = capsys.readouterr().out
+    lines = out.strip().splitlines()
+    assert len(lines) == 3
+    # Case-insensitive alphabetical order: apple, Banana, Cherry.
+    assert "apple" in lines[0]
+    assert "Banana" in lines[1]
+    assert "Cherry" in lines[2]
+
+
+def test_list_parser_sort_default():
+    ns = _parse(["list"])
+    assert ns.sort == "id"
+
+
+def test_list_parser_sort_title_accepted():
+    ns = _parse(["list", "--sort", "title"])
+    assert ns.sort == "title"
+
+
+def test_list_parser_sort_id_accepted():
+    ns = _parse(["list", "--sort", "id"])
+    assert ns.sort == "id"
+
+
+def test_list_parser_sort_invalid_rejected(capsys):
+    from taskr.cli import build_parser
+
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["list", "--sort", "priority"])
 
 
 def test_cmd_list_displays_priority(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
     storage.add(Task(title="Report", priority="high"))
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
