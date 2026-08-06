@@ -152,27 +152,40 @@ def test_cmd_add_persists_priority(storage: Storage):
     assert loaded[0].priority == "high"
 
 
-def test_cmd_list_sorted_by_priority(storage: Storage, capsys):
+def test_cmd_list_default_order_by_id(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
     storage.add(Task(title="Low task", priority="low"))
     storage.add(Task(title="High task", priority="high"))
     storage.add(Task(title="Mid task", priority="medium"))
 
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
     lines = out.strip().splitlines()
-    assert "[high]" in lines[0]
-    assert "[medium]" in lines[1]
-    assert "[low]" in lines[2]
-    assert "High task" in lines[0]
-    assert "Low task" in lines[2]
+    # Default sort=id preserves original (insertion) order.
+    assert "Low task" in lines[0]
+    assert "High task" in lines[1]
+    assert "Mid task" in lines[2]
+
+
+def test_cmd_list_sort_by_title(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Write tests"))
+    storage.add(Task(title="Aardvark"))
+    storage.add(Task(title="Buy milk"))
+
+    cmd_list(argparse.Namespace(all=True, sort="title"), storage)
+    out = capsys.readouterr().out
+    lines = out.strip().splitlines()
+    titles = [line.rsplit("] ", 1)[-1] for line in lines]
+    assert titles == ["Aardvark", "Buy milk", "Write tests"]
 
 
 def test_cmd_list_displays_priority(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
     storage.add(Task(title="Report", priority="high"))
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
