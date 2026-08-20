@@ -152,27 +152,39 @@ def test_cmd_add_persists_priority(storage: Storage):
     assert loaded[0].priority == "high"
 
 
-def test_cmd_list_sorted_by_priority(storage: Storage, capsys):
+def test_cmd_list_default_order_by_id(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
-    storage.add(Task(title="Low task", priority="low"))
-    storage.add(Task(title="High task", priority="high"))
-    storage.add(Task(title="Mid task", priority="medium"))
+    first = Task(title="Low task", priority="low")
+    second = Task(title="High task", priority="high")
+    third = Task(title="Mid task", priority="medium")
+    storage.add(first)
+    storage.add(second)
+    storage.add(third)
 
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
-    lines = out.strip().splitlines()
-    assert "[high]" in lines[0]
-    assert "[medium]" in lines[1]
-    assert "[low]" in lines[2]
-    assert "High task" in lines[0]
-    assert "Low task" in lines[2]
+    titles = [line.split("] ", 2)[-1] for line in out.strip().splitlines()]
+    assert titles == ["Low task", "High task", "Mid task"]
+
+
+def test_cmd_list_sort_by_title(storage: Storage, capsys):
+    from taskr.cli import cmd_list
+
+    storage.add(Task(title="Zebra", priority="low"))
+    storage.add(Task(title="apple", priority="high"))
+    storage.add(Task(title="Mango", priority="medium"))
+
+    cmd_list(argparse.Namespace(all=True, sort="title"), storage)
+    out = capsys.readouterr().out
+    titles = [line.split("] ", 2)[-1] for line in out.strip().splitlines()]
+    assert titles == ["apple", "Mango", "Zebra"]
 
 
 def test_cmd_list_displays_priority(storage: Storage, capsys):
     from taskr.cli import cmd_list
 
     storage.add(Task(title="Report", priority="high"))
-    cmd_list(argparse.Namespace(all=True), storage)
+    cmd_list(argparse.Namespace(all=True, sort="id"), storage)
     out = capsys.readouterr().out
     assert "[high] Report" in out
